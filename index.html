@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0d1117" />
+    <title>Warwick Dead — Survival Prototype</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- Tactical Top HUD -->
+      <header id="hud-top" aria-label="Survival HUD">
+        <div class="hud-card">
+          <button id="hud-day-pill" class="day-chip" type="button" title="Skip Dusk / Dawn [T]">
+            <span id="hud-day-label">DAY 1 · DAY</span>
+            <div class="sun-track"><div id="hud-sun-fill" class="sun-fill"></div></div>
+          </button>
+
+          <div class="vitals-block">
+            <div class="hp-line">
+              <div class="hp-bar"><div id="hud-hp-fill" class="hp-fill"></div></div>
+              <span id="hud-hp-text" class="hp-num">100</span>
+            </div>
+            <div class="stamina-bar" title="Stamina">
+              <div id="hud-stamina-fill" class="stamina-fill"></div>
+            </div>
+          </div>
+
+          <button id="hud-gear-btn" class="armor-chip" type="button" title="Gear, Armour & Crafting [I]">
+            <svg viewBox="0 0 24 24" class="ico" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" />
+            </svg>
+            <span id="hud-armor-val">19%</span>
+          </button>
+
+          <button id="hud-map-btn" class="icon-chip" type="button" title="Tactical Map [Tab]">
+            <svg viewBox="0 0 24 24" class="ico" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 4l6 2 5-2v15l-5 2-6-2-5 2V6l5-2z" />
+              <path d="M9 4v15M15 6v15" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="hud-strip">
+          <div class="res-row">
+            <span class="res-pill" title="Wood"><i class="dot dot-wood"></i><b id="hud-wood">16</b></span>
+            <span class="res-pill" title="Scrap"><i class="dot dot-scrap"></i><b id="hud-scrap">4</b></span>
+            <button id="res-food-chip" class="res-pill tap" type="button" title="Eat Food (+35 HP) [H]">
+              <i class="dot dot-food"></i><b id="hud-food">2</b>
+            </button>
+            <button id="res-bandage-chip" class="res-pill tap" type="button" title="Use Bandage (+55 HP) [V]">
+              <i class="dot dot-bandage"></i><b id="hud-bandages">1</b>
+            </button>
+            <span class="res-pill" title="Arrows / Bolts"><i class="dot dot-arrow"></i><b id="hud-arrows">8</b></span>
+            <span class="res-pill" title="12g Shotgun Shells"><i class="dot dot-shell"></i><b id="hud-shells">0</b></span>
+            <span class="res-pill" title="Petrol Fuel"><i class="dot dot-fuel"></i><b id="hud-fuel">1</b></span>
+            <span class="res-pill" title="Molotov Cocktails [X]"><i class="dot dot-molotov"></i><b id="hud-molotovs">1</b></span>
+          </div>
+          <div class="loc-row">
+            <span id="hud-location">The Paddocks · CV34 4LH</span>
+            <span id="hud-coords">N · 0m, 0m</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Folded Paper Warwick Tourist Street Map (No GPS!) -->
+      <div id="minimap-wrap" class="hidden" aria-label="Warwick Visitor Map">
+        <div class="tourist-map-sheet">
+          <div class="tourist-map-header">
+            <div>
+              <div class="tm-title">WARWICK VISITOR MAP</div>
+              <div class="tm-sub">St John's &amp; The Paddocks · CV34 · No GPS Signal</div>
+            </div>
+            <button id="btn-close-map" class="tm-close-btn" type="button" aria-label="Fold Map">×</button>
+          </div>
+          <canvas id="minimap-canvas" width="320" height="270"></canvas>
+          <div class="minimap-footer">
+            <span>× = Your Barricades · P = Car Park</span>
+            <button id="btn-reset-save" class="mini-reset-btn" type="button">Reset Run</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center Dynamic Crosshair & Minimal Target Prompt -->
+      <div id="crosshair" aria-hidden="true">
+        <span class="ch-dot"></span>
+      </div>
+      <div id="target-hud" class="hidden" aria-live="polite">
+        <div id="target-name">Front Door</div>
+        <div id="target-action"></div>
+      </div>
+
+      <!-- Toast Notification -->
+      <div id="hud-toast" class="hidden" aria-live="polite"></div>
+
+      <!-- Mobile Left Movement Toggles (Sprint & Stealth Crouch) -->
+      <div id="left-toggles" aria-label="Movement stances">
+        <button id="btn-sprint" class="stance-btn" type="button" title="Toggle Sprint [Shift]">
+          <svg viewBox="0 0 24 24" class="ico" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M13 4a2 2 0 1 0 0-0.01M7 20l3-6 4 2 2 4M6 12l4-2 3 2 4-3" />
+          </svg>
+          <span>RUN</span>
+        </button>
+        <button id="btn-crouch" class="stance-btn" type="button" title="Toggle Crouch Stealth [C]">
+          <svg viewBox="0 0 24 24" class="ico" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="7" r="2" />
+            <path d="M8 19l2-5 4 1 2 4M9 12h6" />
+          </svg>
+          <span>SNEAK</span>
+        </button>
+        <button id="btn-molotov" class="stance-btn fire-btn" type="button" title="Throw Molotov Cocktail [X]">
+          <svg viewBox="0 0 24 24" class="ico" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2c1 4 5 6 5 11a5 5 0 1 1-10 0c0-2.5 1.5-4.5 2.5-6 .5 1.5 1.5 2 2.5 2 0-2.5-.5-4.5 0-7z" />
+          </svg>
+          <span>FIRE</span>
+        </button>
+      </div>
+
+      <!-- Build Mode Controls Bar -->
+      <div id="build-bar" class="hidden" aria-label="Barricade options">
+        <button id="build-wood-btn" class="build-chip active" type="button">
+          <span>Wood</span><span class="b-cost">4W</span>
+        </button>
+        <button id="build-scrap-btn" class="build-chip" type="button">
+          <span>Scrap</span><span class="b-cost">3S</span>
+        </button>
+        <button id="build-spikes-btn" class="build-chip" type="button" title="Place Floor Spike Trap [P]">
+          <span>Spikes</span><span class="b-cost">3W 2S</span>
+        </button>
+        <button id="build-rotate-btn" class="build-chip" type="button">
+          <span>Rotate</span><span class="b-cost">R</span>
+        </button>
+      </div>
+
+      <!-- Sleek Horizontal Bottom Weapon Dock -->
+      <nav id="weapon-dock" aria-label="Weapons">
+        <button id="weapon-slot-1" class="dock-slot active" type="button" data-weapon="crowbar">
+          <span class="d-key">1</span>
+          <span class="d-name">Crowbar</span>
+        </button>
+        <button id="weapon-slot-2" class="dock-slot hidden" type="button" data-weapon="sledgehammer">
+          <span class="d-key">2</span>
+          <span class="d-name">Sledge</span>
+        </button>
+        <button id="weapon-slot-3" class="dock-slot hidden" type="button" data-weapon="axe">
+          <span class="d-key">3</span>
+          <span class="d-name">Axe</span>
+        </button>
+        <button id="weapon-slot-4" class="dock-slot hidden" type="button" data-weapon="bow">
+          <span class="d-key">4</span>
+          <span class="d-name">Bow</span>
+          <span class="d-ammo" id="dock-ammo-bow">8</span>
+        </button>
+        <button id="weapon-slot-5" class="dock-slot hidden" type="button" data-weapon="crossbow">
+          <span class="d-key">5</span>
+          <span class="d-name">X-Bow</span>
+          <span class="d-ammo" id="dock-ammo-xbow">8</span>
+        </button>
+        <button id="weapon-slot-6" class="dock-slot hidden" type="button" data-weapon="shotgun">
+          <span class="d-key">6</span>
+          <span class="d-name">12g</span>
+          <span class="d-ammo" id="dock-ammo-shotgun">0</span>
+        </button>
+      </nav>
+
+      <!-- Mobile Ergonomic Right Action Cluster -->
+      <div id="touch-actions" aria-label="Actions">
+        <button id="btn-decoy" class="act-btn act-decoy" type="button" title="Throw Glass Decoy [G]">
+          <svg viewBox="0 0 24 24" class="act-ico" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M10 3h4v4l3 4v9a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-9l3-4V3z" />
+          </svg>
+          <span class="act-lbl">DECOY</span>
+        </button>
+        <button id="btn-interact" class="act-btn act-interact" type="button" disabled title="Interact / Loot [E]">
+          <svg viewBox="0 0 24 24" class="act-ico" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          <span id="btn-interact-lbl" class="act-lbl">USE</span>
+        </button>
+        <button id="btn-build" class="act-btn act-build" type="button" title="Build Barricade [B]">
+          <svg viewBox="0 0 24 24" class="act-ico" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 4l6 6-2 2-6-6 2-2zM4 20l8-8" />
+          </svg>
+          <span class="act-lbl">BUILD</span>
+        </button>
+        <button id="btn-attack" class="act-btn act-attack" type="button" title="Attack / Fire [LMB]">
+          <svg viewBox="0 0 24 24" class="act-ico-lg" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="7" />
+            <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+          </svg>
+          <span class="act-lbl btn-title">SMASH</span>
+        </button>
+      </div>
+
+      <!-- Desktop Look Hint -->
+      <div id="fps-hint">Click to look · WASD move · [I] Gear &amp; Crafting · [Tab] Map</div>
+
+      <!-- Floating Virtual Thumbstick -->
+      <div id="virtual-joystick" aria-hidden="true">
+        <div id="virtual-joystick-knob"></div>
+      </div>
+
+      <!-- Slide-Over Gear, Armour & Field Crafting Drawer -->
+      <aside id="gear-drawer" class="hidden" aria-label="Gear and Crafting">
+        <div class="gear-panel">
+          <div class="gear-header">
+            <div>
+              <div class="gear-title">GEAR &amp; ARMOUR</div>
+              <div class="gear-sub">Damage Reduction: <b id="gear-armor-total">19%</b></div>
+            </div>
+            <button id="btn-close-gear" class="close-btn" type="button" aria-label="Close">×</button>
+          </div>
+
+          <div class="gear-grid" id="gear-slots-grid">
+            <div class="gear-slot-card"><span class="gs-slot">HEAD</span><b id="gs-head">Wool Beanie</b><span id="gs-head-arm" class="gs-arm">+4%</span></div>
+            <div class="gear-slot-card"><span class="gs-slot">TORSO</span><b id="gs-torso">Cotton Hoodie</b><span id="gs-torso-arm" class="gs-arm">+5%</span></div>
+            <div class="gear-slot-card"><span class="gs-slot">LEGS</span><b id="gs-legs">Denim Jeans</b><span id="gs-legs-arm" class="gs-arm">+6%</span></div>
+            <div class="gear-slot-card"><span class="gs-slot">FEET</span><b id="gs-feet">Running Trainers</b><span id="gs-feet-arm" class="gs-arm">+4%</span></div>
+          </div>
+
+          <div class="gear-section-title">FIELD CRAFTING &amp; TRAPS</div>
+          <div class="craft-list">
+            <button id="btn-craft-arrows" class="craft-btn" type="button">
+              <span>Craft 4 Arrows / Bolts</span>
+              <span class="craft-cost">1 Wood · 1 Scrap</span>
+            </button>
+            <button id="btn-craft-molotov" class="craft-btn" type="button">
+              <span>Craft 2 Molotov Cocktails</span>
+              <span class="craft-cost">1 Fuel · 1 Wood</span>
+            </button>
+            <button id="btn-craft-spikes" class="craft-btn" type="button">
+              <span>Place Floor Spike Trap [P]</span>
+              <span class="craft-cost">3 Wood · 2 Scrap</span>
+            </button>
+            <button id="btn-use-bandage-drawer" class="craft-btn" type="button">
+              <span>Apply Medical Bandage (+55 HP)</span>
+              <span id="drawer-bandage-count" class="craft-cost">1 left</span>
+            </button>
+            <button id="btn-use-food-drawer" class="craft-btn" type="button">
+              <span>Eat Canned Food (+35 HP · +45 Food)</span>
+              <span id="drawer-food-count" class="craft-cost">2 left</span>
+            </button>
+            <button id="btn-cycle-weather" class="craft-btn" type="button">
+              <span>Cycle Weather [Y]</span>
+              <span id="drawer-weather-label" class="craft-cost">Dry</span>
+            </button>
+          </div>
+
+          <div class="gear-section-title" style="margin-top: 12px;">WARWICK SURVIVAL OBJECTIVES</div>
+          <div id="objectives-list" class="obj-list"></div>
+
+          <div class="gear-controls-tip">
+            [WASD] Move · [B] Build · [P] Spikes · [X] Molotov · [G] Decoy · [T] Time · [L] Torch · [Tab] Map
+          </div>
+        </div>
+      </aside>
+
+      <!-- Sleeping Overlay -->
+      <div id="sleep-overlay" class="hidden" aria-live="polite">
+        <div class="sleep-card">
+          <div class="sleep-title">SLEEPING...</div>
+          <div id="sleep-status" class="sleep-sub">Recovering HP · Listen for zombies outside</div>
+          <button id="btn-wake" class="wake-btn" type="button">Wake Up [E]</button>
+        </div>
+      </div>
+
+      <!-- Damage Vignette Flash -->
+      <div id="damage-vignette" aria-hidden="true"></div>
+
+      <!-- Game Over Overlay -->
+      <div id="gameover-overlay" class="hidden">
+        <div class="loading-card">
+          <div class="loading-title gameover-title">OVERRUN</div>
+          <div id="gameover-stats" class="loading-status">Survived to Day 1 · 0 Zombies Slain</div>
+          <button id="btn-restart" class="restart-btn" type="button">Try Again</button>
+        </div>
+      </div>
+
+      <!-- Atmospheric Start / Resume Overlay (renders over live 3D Warwick scene) -->
+      <div id="loading-overlay">
+        <div class="loading-card start-card">
+          <div class="loading-badge">CV34 4LH · WARWICK, UK</div>
+          <div class="loading-title">WARWICK DEAD</div>
+          <div id="loading-status" class="loading-status">Loading The Paddocks &amp; St John's...</div>
+          <button id="btn-start-game" class="start-btn hidden" type="button">ENTER THE PADDOCKS</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
