@@ -10,6 +10,7 @@ export interface FrameInput {
   attackPressed: boolean;
   interactPressed: boolean;
   weaponSelect: WeaponId | null;
+  weaponCycleDelta: number;
   skipTimePressed: boolean;
   flashlightTogglePressed: boolean;
   healPressed: boolean;
@@ -53,6 +54,7 @@ export class InputManager {
   private pendingAttack = false;
   private pendingInteract = false;
   private pendingWeapon: WeaponId | null = null;
+  private pendingWeaponCycle = 0;
   private pendingSkipTime = false;
   private pendingFlashlight = false;
   private pendingHeal = false;
@@ -168,6 +170,15 @@ export class InputManager {
         this.pendingPitchDelta -= e.movementY * sens;
       }
     });
+
+    window.addEventListener(
+      'wheel',
+      (e) => {
+        if (Math.abs(e.deltaY) < 4) return;
+        this.pendingWeaponCycle += e.deltaY > 0 ? 1 : -1;
+      },
+      { passive: true }
+    );
 
     this.canvas.addEventListener('pointerdown', (e) => {
       sfx.unlock();
@@ -508,6 +519,7 @@ export class InputManager {
       attackPressed: this.pendingAttack,
       interactPressed: this.pendingInteract,
       weaponSelect: this.pendingWeapon,
+      weaponCycleDelta: this.pendingWeaponCycle,
       skipTimePressed: this.pendingSkipTime,
       flashlightTogglePressed: this.pendingFlashlight,
       healPressed: this.pendingHeal,
@@ -530,6 +542,7 @@ export class InputManager {
     this.pendingAttack = false;
     this.pendingInteract = false;
     this.pendingWeapon = null;
+    this.pendingWeaponCycle = 0;
     this.pendingSkipTime = false;
     this.pendingFlashlight = false;
     this.pendingHeal = false;

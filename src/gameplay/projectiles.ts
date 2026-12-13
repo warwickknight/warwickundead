@@ -23,6 +23,7 @@ interface TracerLine {
 }
 
 export interface RangedHitSummary {
+  zombiesHit: number;
   zombiesKilled: number;
   headshots: number;
   carExploded: boolean;
@@ -125,6 +126,7 @@ export class ProjectileManager {
     const up = new THREE.Vector3().crossVectors(right, baseDir).normalize();
 
     const summary: RangedHitSummary = {
+      zombiesHit: 0,
       zombiesKilled: 0,
       headshots: 0,
       carExploded: false,
@@ -158,6 +160,7 @@ export class ProjectileManager {
       if (zHit && (!dHit || zHit.distance <= dHit.distance)) {
         endPoint = zHit.point;
         const res = this.zombies.damageZombieAtPoint(zHit.point, 30, dir.x, dir.z, 2.2);
+        if (res.hit) summary.zombiesHit++;
         if (res.killed) summary.zombiesKilled++;
         if (res.headshot) summary.headshots++;
       } else if (dHit) {
@@ -194,6 +197,7 @@ export class ProjectileManager {
 
   update(dt: number): RangedHitSummary {
     const summary: RangedHitSummary = {
+      zombiesHit: 0,
       zombiesKilled: 0,
       headshots: 0,
       carExploded: false,
@@ -248,6 +252,7 @@ export class ProjectileManager {
           true
         );
         if (zRes.hit) {
+          summary.zombiesHit++;
           if (zRes.headshot) {
             sfx.playHeadshot();
             summary.headshots++;

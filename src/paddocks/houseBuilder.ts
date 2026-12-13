@@ -260,6 +260,19 @@ export function buildBritishHouse(
       canopy.castShadow = true;
       house.add(canopy);
 
+      // Warm glowing porch lantern on Home House so you can spot your safehouse at night!
+      if (spec.isHome) {
+        const lantern = new THREE.Mesh(
+          new THREE.BoxGeometry(0.16, 0.24, 0.16),
+          new THREE.MeshBasicMaterial({ color: '#fde68a' })
+        );
+        lantern.position.set(bx + 0.65, doorH - 0.12, halfD + 0.14);
+        house.add(lantern);
+        const porchLight = new THREE.PointLight('#fbbf24', 9, 13, 1.6);
+        porchLight.position.set(bx + 0.65, doorH - 0.2, halfD + 0.45);
+        house.add(porchLight);
+      }
+
       const lpPos = localToWorldPos(spec, bx - doorW * 0.5 - pierW * 0.5, 1.2, halfD - wallT * 0.5);
       destructibles.register({
         name: 'Brick Wall',

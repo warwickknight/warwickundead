@@ -2,7 +2,7 @@ import './style.css';
 import { sfx } from './audio/sfx';
 import { Player } from './entities/Player';
 import { DayNightCycle } from './gameplay/dayNight';
-import { WEAPONS } from './gameplay/destruction';
+import { WEAPONS, WeaponId } from './gameplay/destruction';
 import { equipIfBetter, GEAR_CATALOG } from './gameplay/gear';
 import { clearGameState, loadGameState, saveGameState } from './gameplay/saveLoad';
 import { InputManager } from './input/InputManager';
@@ -38,6 +38,10 @@ function bootstrap(): void {
   const molotovsEl = document.getElementById('hud-molotovs');
 
   const crosshairEl = document.getElementById('crosshair');
+  const damageArcEl = document.getElementById('damage-arc');
+  const dawnBannerEl = document.getElementById('dawn-banner');
+  const dawnTitleEl = document.getElementById('dawn-title');
+  const dawnSubEl = document.getElementById('dawn-sub');
   const targetHud = document.getElementById('target-hud');
   const targetName = document.getElementById('target-name');
   const targetAction = document.getElementById('target-action');
@@ -115,6 +119,40 @@ function bootstrap(): void {
     if (!vignetteEl) return;
     vignetteEl.classList.add('flash');
     vignetteTimer = 0.25;
+  };
+
+  let hitMarkerTimer = 0;
+  const flashHitMarker = (headshot = false) => {
+    sfx.playHitConfirm(headshot);
+    if (!crosshairEl) return;
+    crosshairEl.classList.remove('hit', 'headshot');
+    crosshairEl.classList.add(headshot ? 'headshot' : 'hit');
+    hitMarkerTimer = 0.17;
+  };
+
+  let damageArcTimer = 0;
+  const showDamageDirection = (ax: number, az: number, px: number, pz: number, playerYaw: number) => {
+    if (!damageArcEl) return;
+    const dx = ax - px;
+    const dz = az - pz;
+    // Forward vector is (-sin(yaw), -cos(yaw)); right vector is (cos(yaw), -sin(yaw))
+    const sinY = Math.sin(playerYaw);
+    const cosY = Math.cos(playerYaw);
+    const forwardDot = dx * -sinY + dz * -cosY;
+    const rightDot = dx * cosY + dz * -sinY;
+    const angleDeg = (Math.atan2(rightDot, forwardDot) * 180) / Math.PI;
+    damageArcEl.style.transform = `rotate(${angleDeg}deg)`;
+    damageArcEl.classList.add('visible');
+    damageArcTimer = 0.65;
+  };
+
+  let dawnBannerTimer = 0;
+  const showDawnBanner = (dayNum: number, kills: number, remaining: number) => {
+    if (!dawnBannerEl || !dawnTitleEl || !dawnSubEl) return;
+    dawnTitleEl.textContent = `DAWN OF DAY ${dayNum}`;
+    dawnSubEl.textContent = `Survived the night · ${kills} Slain · ${remaining} Remaining in Warwick`;
+    dawnBannerEl.classList.remove('hidden');
+    dawnBannerTimer = 4.2;
   };
 
   try {
@@ -218,6 +256,7 @@ function bootstrap(): void {
       const pct = Math.max(0, Math.round((player.hp / player.maxHp) * 100));
       if (hpFillEl) hpFillEl.style.width = `${pct}%`;
       if (hpTextEl) hpTextEl.textContent = String(Math.max(0, Math.ceil(player.hp)));
+      if (vignetteEl) vignetteEl.classList.toggle('low-hp', player.hp > 0 && player.hp <= 30);
     };
 
     const syncGearHud = () => {
@@ -454,6 +493,8 @@ function bootstrap(): void {
     let hudTimer = 0;
     let autoSaveTimer = 0;
     let windTimer = 7.0;
+    let heartbeatTimer = 1.0;
+    const weaponOrder: WeaponId[] = ['crowbar', 'sledgehammer', 'axe', 'bow', 'crossbow', 'shotgun'];
 
     const frame = (now: number) => {
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
@@ -498,6 +539,14 @@ function bootstrap(): void {
       if (frameInput.weaponSelect) {
         player.equipWeapon(frameInput.weaponSelect);
         syncWeaponHud();
+      } else if (frameInput.weaponCycleDelta !== 0 && !input.buildMode) {
+        const unlocked = weaponOrder.filter((id) => player.hasWeapon(id));
+        if (unlocked.length > 1) {
+          const curIdx = unlocked.indexOf(player.activeWeapon);
+          const nextIdx = (curIdx + frameInput.weaponCycleDelta + unlocked.length) % unlocked.length;
+          player.equipWeapon(unlocked[nextIdx]);
+          syncWeaponHud();
+        }
       }
       syncBuildHud();
 
@@ -569,6 +618,7 @@ function bootstrap(): void {
         showToast('Night has fallen! Zombies are hunting!', 3.6);
       } else if (dawnTriggered) {
         renderer.flashlightManualOverride = null;
+        showDawnBanner(dayNight.dayCount, zombies.killCount, zombies.remainingCount);
         if (isSleeping) {
           setSleeping(false, `Woke up at Dawn of Day ${dayNight.dayCount}!`);
         } else {
@@ -620,9 +670,13 @@ function bootstrap(): void {
                 }
                 syncResourceHud();
                 if (res.headshots > 0) {
+                  flashHitMarker(true);
                   showToast('HEADSHOT!', 1.4);
                 } else if (res.zombiesKilled > 0) {
+                  flashHitMarker(false);
                   showToast(`Blasted ${res.zombiesKilled} infected!`, 1.4);
+                } else if (res.zombiesHit > 0) {
+                  flashHitMarker(false);
                 }
               } else {
                 sfx.playEmptyClick();
@@ -634,6 +688,7 @@ function bootstrap(): void {
           const zHit = zombies.tryPlayerMeleeHit(renderer.camera, activeWeapon);
           if (zHit.hit) {
             sfx.playZombieHit(zHit.killed);
+            flashHitMarker(false);
             renderer.triggerShake(zHit.killed ? 0.14 : 0.08);
             if (zHit.killed) {
               showToast(`Zombie eliminated! (${zombies.killCount} slain)`, 1.5);
@@ -876,6 +931,25 @@ function bootstrap(): void {
         vignetteTimer -= dt;
         if (vignetteTimer <= 0 && vignetteEl) vignetteEl.classList.remove('flash');
       }
+      if (hitMarkerTimer > 0) {
+        hitMarkerTimer -= dt;
+        if (hitMarkerTimer <= 0 && crosshairEl) crosshairEl.classList.remove('hit', 'headshot');
+      }
+      if (damageArcTimer > 0) {
+        damageArcTimer -= dt;
+        if (damageArcTimer <= 0 && damageArcEl) damageArcEl.classList.remove('visible');
+      }
+      if (dawnBannerTimer > 0) {
+        dawnBannerTimer -= dt;
+        if (dawnBannerTimer <= 0 && dawnBannerEl) dawnBannerEl.classList.add('hidden');
+      }
+      if (player.hp > 0 && player.hp <= 30) {
+        heartbeatTimer -= dt;
+        if (heartbeatTimer <= 0) {
+          heartbeatTimer = 1.15;
+          sfx.playHeartbeat();
+        }
+      }
 
       if (!isSleeping) {
         const moveStep = player.update(
@@ -902,9 +976,13 @@ function bootstrap(): void {
       // Step flying arrows/bolts
       const projRes = projectiles.update(dt);
       if (projRes.headshots > 0) {
+        flashHitMarker(true);
         showToast('HEADSHOT!', 1.3);
       } else if (projRes.zombiesKilled > 0) {
+        flashHitMarker(false);
         showToast(`Infected dropped! (${zombies.killCount} slain)`, 1.4);
+      } else if (projRes.zombiesHit > 0) {
+        flashHitMarker(false);
       }
       if (projRes.dropsWood || projRes.dropsScrap) {
         player.wood += projRes.dropsWood;
@@ -948,6 +1026,15 @@ function bootstrap(): void {
         player.hp = Math.max(0, player.hp - mitigated);
         syncHpHud();
         flashDamage();
+        if (zStep.lastAttackerPos) {
+          showDamageDirection(
+            zStep.lastAttackerPos.x,
+            zStep.lastAttackerPos.z,
+            player.x,
+            player.y,
+            player.yaw
+          );
+        }
         sfx.playPlayerHurt();
         renderer.triggerShake(0.18);
         if (player.hp <= 0) {

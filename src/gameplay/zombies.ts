@@ -642,9 +642,13 @@ export class ZombieManager {
     const kx = best.x - camPos.x;
     const kz = best.z - camPos.z;
     const kLen = Math.hypot(kx, kz) || 1;
-    const impulse = weapon.id === 'sledgehammer' ? 6.5 : 4.2;
+    const impulse = weapon.id === 'sledgehammer' ? 7.8 : weapon.id === 'axe' ? 5.6 : 4.2;
     best.knockVx = (kx / kLen) * impulse;
     best.knockVz = (kz / kLen) * impulse;
+    // Heavy weapons stagger the zombie briefly, interrupting its swipe!
+    if (weapon.id === 'sledgehammer' || weapon.id === 'axe') {
+      best.attackTimer = Math.max(best.attackTimer, weapon.id === 'sledgehammer' ? 0.75 : 0.45);
+    }
 
     this.particles.spawnDebris(
       new THREE.Vector3(best.x, 1.25, best.z),
@@ -704,9 +708,15 @@ export class ZombieManager {
     playerZ: number,
     dayNight: DayNightCycle,
     playerCrouching = false
-  ): { playerDamageTaken: number; burnedDeaths: number; areaJustCleared: boolean } {
+  ): {
+    playerDamageTaken: number;
+    burnedDeaths: number;
+    areaJustCleared: boolean;
+    lastAttackerPos: { x: number; z: number } | null;
+  } {
     let playerDamageTaken = 0;
     let burnedDeaths = 0;
+    let lastAttackerPos: { x: number; z: number } | null = null;
 
     // 1. Trigger untriggered seed spawn points when player enters their vicinity
     for (const node of this.spawnNodes) {
@@ -820,6 +830,7 @@ export class ZombieManager {
           if (z.attackTimer <= 0) {
             z.attackTimer = 1.15;
             playerDamageTaken += z.meleeDamage;
+            lastAttackerPos = { x: z.x, z: z.z };
           }
         } else {
           z.repathTimer -= dt;
@@ -943,6 +954,6 @@ export class ZombieManager {
       areaJustCleared = true;
     }
 
-    return { playerDamageTaken, burnedDeaths, areaJustCleared };
+    return { playerDamageTaken, burnedDeaths, areaJustCleared, lastAttackerPos };
   }
 }

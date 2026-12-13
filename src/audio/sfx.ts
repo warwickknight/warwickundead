@@ -301,6 +301,21 @@ class SoundEngine {
       this.rainGain.gain.setTargetAtTime(targetVol, this.ctx.currentTime, 0.25);
     }
   }
+
+  /** Subtle low-HP heartbeat double-thump ("lub-dub") */
+  playHeartbeat(): void {
+    this.playTone('sine', 62, 34, 0.12, 0.16, 0);
+    this.playTone('sine', 54, 30, 0.14, 0.12, 0.18);
+  }
+
+  /** Crisp tactical hit-confirm tick (higher metallic ping on headshot) */
+  playHitConfirm(headshot: boolean): void {
+    if (headshot) {
+      this.playTone('triangle', 1240, 1680, 0.09, 0.14, 0);
+    } else {
+      this.playTone('triangle', 760, 480, 0.045, 0.08, 0);
+    }
+  }
 }
 
 export const sfx = new SoundEngine();

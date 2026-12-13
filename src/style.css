@@ -936,3 +936,91 @@ body,
   min-width: 14px;
   text-align: center;
 }
+
+/* Crosshair Hit-Marker Ticks */
+.ch-hit {
+  position: absolute;
+  width: 18px;
+  height: 2px;
+  background: #ffffff;
+  border-radius: 2px;
+  opacity: 0;
+  transition: opacity 90ms ease, transform 90ms ease;
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.85);
+}
+.ch-hit-1 { transform: rotate(45deg) scale(0.7); }
+.ch-hit-2 { transform: rotate(-45deg) scale(0.7); }
+
+#crosshair.hit .ch-hit {
+  opacity: 0.95;
+}
+#crosshair.hit .ch-hit-1 { transform: rotate(45deg) scale(1); }
+#crosshair.hit .ch-hit-2 { transform: rotate(-45deg) scale(1); }
+
+#crosshair.headshot .ch-hit {
+  background: #ef4444;
+  opacity: 1;
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.9);
+}
+#crosshair.headshot .ch-hit-1 { transform: rotate(45deg) scale(1.25); }
+#crosshair.headshot .ch-hit-2 { transform: rotate(-45deg) scale(1.25); }
+
+/* Directional Damage Indicator Arc */
+#damage-arc {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 150px;
+  height: 150px;
+  margin-left: -75px;
+  margin-top: -75px;
+  border-radius: 50%;
+  border: 5px solid transparent;
+  border-top-color: rgba(239, 68, 68, 0.92);
+  pointer-events: none;
+  z-index: 15;
+  opacity: 0;
+  transition: opacity 220ms ease;
+  filter: drop-shadow(0 0 6px rgba(220, 38, 38, 0.85));
+}
+#damage-arc.visible { opacity: 1; }
+
+/* Low-HP Pulsing Vignette */
+#damage-vignette.low-hp {
+  opacity: 0.48;
+  animation: lowHpPulse 1.15s ease-in-out infinite;
+}
+@keyframes lowHpPulse {
+  0%, 100% { opacity: 0.32; }
+  50% { opacity: 0.62; }
+}
+
+/* Dawn Survival Summary Banner */
+#dawn-banner {
+  position: fixed;
+  top: 108px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 19;
+  pointer-events: none;
+  text-align: center;
+  padding: 10px 22px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(30, 27, 24, 0.9), rgba(120, 53, 15, 0.72));
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  transition: opacity 350ms ease;
+}
+#dawn-banner.hidden { opacity: 0; }
+.dawn-title {
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: #fde68a;
+}
+.dawn-sub {
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #f8fafc;
+}
